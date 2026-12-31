@@ -103,3 +103,12 @@ describe('qr get_order_items follow-up migration', () => {
     expect(followUp).not.toMatch(/\b(UPDATE|DELETE FROM|TRUNCATE|DROP TABLE|DROP COLUMN)\b/i)
   })
 })
+
+describe('qr create_order_items_batch follow-up migration', () => {
+  it('returns explicit columns so the added note column cannot break item saves', () => {
+    const followUp = readFileSync(resolve(process.cwd(), 'migrations/migration_fix_qr_create_order_items_batch.sql'), 'utf8')
+    expect(followUp).toMatch(/CREATE OR REPLACE FUNCTION create_order_items_batch/)
+    expect(followUp).not.toMatch(/RETURNING \*;/)
+    expect(followUp).toMatch(/RETURNING\s+order_items\.id,[\s\S]*order_items\.drink_option;/)
+  })
+})
