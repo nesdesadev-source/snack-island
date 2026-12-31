@@ -13,6 +13,7 @@ Create a POS that works locally (on tablet or laptop), tracks daily sales and in
 
 **Main Features:**
 - Order and Combo Management  
+- QR counter ordering (place QR, Cash or GCash, staff mark paid)  
 - Real-time Sales Tracking  
 - Inventory System (solid & liquid)  
 - Expense Logging  
@@ -38,6 +39,7 @@ Create a POS that works locally (on tablet or laptop), tracks daily sales and in
 | Module | Purpose |
 |--------|----------|
 | **Orders** | Handles customer orders and payments |
+| **Queuing** | Admin place QRs and the shop GCash QR |
 | **Sales** | Tracks daily/weekly revenue and profit |
 | **Inventory** | Manages solid and liquid ingredients |
 | **Expenses** | Records operational costs |
@@ -55,6 +57,19 @@ Create a POS that works locally (on tablet or laptop), tracks daily sales and in
 1. Staff selects items or combos (like *Fries + Iced Tea*).  
 2. POS records the order, calculates total, and saves it to Supabase.  
 3. When order is marked as “Completed,” the system automatically updates inventory based on each item’s recipe.
+4. Customers can scan a place QR, pay Cash or GCash, and staff mark the ticket paid before kitchen starts. Unpaid QR tickets wait in Awaiting payment. Sales still count only when the order is Done.
+5. A burger on the customer QR page can include a short note, such as no ketchup. Staff see that note on the ticket.
+6. On How will you pay, Back to order returns the customer to the cart.
+7. Cash and GCash QR work on a phone that opens the customer page over the local network.
+8. The customer QR menu shows the live POS menu items, names, and prices.
+9. The customer QR page stays in a mobile layout even if the phone browser is in desktop mode.
+10. On GCash payment, Back is on the left and Submit is on the right, a little lower on the screen.
+11. After the customer attaches a GCash screenshot, the page shows Screenshot attached and the file name.
+12. On a GCash awaiting-payment ticket, staff tap Show screenshot to open the submitted image in a modal. The Close button under the image stays readable.
+13. Cash and GCash QR tickets both get a 4-digit pay code. The customer phone and the POS ticket show that code.
+14. On GCash payment, Submit stays faded and disabled until a screenshot is attached, then it turns on.
+15. The POS checks Awaiting payment every 3 seconds, and only reloads the full order list when a waiting ticket leaves.
+16. Paid on an awaiting ticket marks it paid. If that fails, the ticket stays open and shows the error. Mark paid looks up the ticket by the orders table id.
 
 **Example:**
 > Cheese Fries → deduct 1 potato (solid), 0.05L oil (liquid), 0.03L cheese sauce (liquid).
@@ -236,6 +251,7 @@ For large liquid containers (like oil batches).
 | item_id | uuid | References `menu_items.id` |
 | quantity | int | Quantity ordered |
 | subtotal | float | Item total price |
+| note | text | Optional customer note on a QR burger, such as no ketchup |
 
 ---
 
@@ -359,7 +375,6 @@ Manual Start Day / End of Day for the POS. Only one session is open at a time. O
 ## 🚀 8. Future Add-ons
 
 - Multi-truck Sync (multi-branch Supabase project)
-- QR Code Ordering
 - Supplier Purchase Tracking
 - Customer Loyalty Points
 - AI Sales Prediction (“Fries sell 20% more during weekends”)

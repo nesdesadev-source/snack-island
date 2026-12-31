@@ -53,6 +53,23 @@ describe('attendance, staff, and clock access', () => {
     expect(router.currentRoute.value.path).toBe('/order')
   })
 
+  it('lets only admin open Queuing', async () => {
+    await visit(0, '/queuing')
+    expect(router.currentRoute.value.path).toBe('/queuing')
+
+    await visit(1, '/queuing')
+    expect(router.currentRoute.value.path).toBe('/order')
+
+    await visit(2, '/queuing')
+    expect(router.currentRoute.value.path).toBe('/audit')
+  })
+
+  it('lets a logged-out visitor open a customer QR page', async () => {
+    vi.mocked(authService.getCurrentUser).mockReturnValue(null)
+    await router.push('/q/cart')
+    expect(router.currentRoute.value.path).toBe('/q/cart')
+  })
+
   it('lets only staff open clock', async () => {
     await visit(1, '/clock')
     expect(router.currentRoute.value.path).toBe('/clock')

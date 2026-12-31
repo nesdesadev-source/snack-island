@@ -747,3 +747,54 @@
 //     })
 //   })
 // })
+
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { OrderService } from '../../src/services/orderService'
+import { supabase } from '../../src/supabase'
+
+vi.mock('../../src/supabase', () => ({
+  supabase: {
+    rpc: vi.fn()
+  }
+}))
+
+vi.mock('../../src/modules/orders/inventoryDeduction', () => ({
+  deductInventoryForOrder: vi.fn(),
+  restoreInventoryForOrder: vi.fn(),
+  checkInventoryAvailability: vi.fn(),
+  getInventoryImpactSummary: vi.fn()
+}))
+
+describe('OrderService walk-up waiting number', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('returns the lifetime order_number from create_order', async () => {
+    vi.mocked(supabase.rpc).mockResolvedValue({
+      data: [{
+        id: 'pos-1',
+        total_amount: 99,
+        payment_method: 'cash',
+        status: 'pending',
+        created_at: null,
+        updated_at: null,
+        created_by: null,
+        updated_by: null,
+        source: 'pos',
+        payment_status: 'paid',
+        order_number: 12846
+      }],
+      error: null
+    } as never)
+
+    const order = await OrderService.createOrder({
+      total_amount: 99,
+      payment_method: 'cash',
+      status: 'pending'
+    })
+
+    expect(order.order_number).toBe(12846)
+  })
+})
+

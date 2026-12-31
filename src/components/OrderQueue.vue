@@ -4,6 +4,42 @@
       <p class="no-session-text">No active session. Start Day to view orders.</p>
     </div>
     <template v-else>
+    <div class="kanban-row await-row">
+      <div class="row-header">
+        <div class="row-header-left">
+          <h3 class="row-title">AWAITING PAYMENT</h3>
+          <span class="row-count">{{ awaitingOrders.length }}</span>
+        </div>
+        <input v-model="payCodeSearch" class="pay-search" placeholder="Find pay code" />
+      </div>
+      <div class="row-content">
+        <div
+          v-for="order in awaitingOrders"
+          :key="order.id"
+          class="order-card await-card"
+          @click="selectedAwaiting = order"
+        >
+          <div class="card-header">
+            <div>
+              <div class="wait-line"><span class="wait-label">Waiting #</span><strong class="wait-num wait-pending">{{ formatWaitingNumberLabel(order.order_number ?? null) }}</strong></div>
+              <div class="pay-line">{{ awaitingPayLabel(order) }}</div>
+            </div>
+            <span>₱{{ order.total_amount }}</span>
+          </div>
+          <div class="ticket-meta">{{ order.qr_place_name }} · {{ orderFulfillmentLabel(order) }}{{ order.payment_status === 'pending_review' ? ' · Pending screenshot' : '' }} · {{ formatDateTime(order.created_at || '') }}</div>
+          <div class="card-items">
+            <div class="items-list">
+              <div v-for="item in getOrderItems(order.id)" :key="item.id" class="item-row">
+                <div>
+                  <span class="item-name">{{ ticketItemName(item) }} ×{{ item.quantity }}</span>
+                  <div v-if="item.note" class="item-note">{{ item.note }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- TO DO Row -->
     <div class="kanban-row todo-row">
       <div class="row-header" @click="toggleRow('todo')">
@@ -24,7 +60,10 @@
           class="order-card todo-card"
         >
           <div class="card-header">
-            <span class="order-id">#{{ order.id.slice(-6) }}</span>
+            <span class="ticket-ids">
+              <span class="wait-line"><span class="wait-label">Waiting #</span><strong class="wait-num">{{ kitchenWaitingLabel(order) }}</strong></span>
+              <span v-if="kitchenPayLabel(order)" class="pay-line">{{ kitchenPayLabel(order) }}</span>
+            </span>
             <span class="order-time-wrap">
               <span class="order-time">{{ formatDateTime(order.created_at || '') }}</span>
               <span v-if="getElapsedDisplay(order.created_at).text" :class="['order-time-elapsed', getElapsedDisplay(order.created_at).class]">{{ getElapsedDisplay(order.created_at).text }}</span>
@@ -40,7 +79,10 @@
                 class="item-row"
               >
                 <div class="item-name-container">
-                  <span class="item-name">{{ getMenuItemName(item.menu_id || '') }} ×{{ item.quantity }}</span>
+                  <div>
+                    <span class="item-name">{{ ticketItemName(item) }} ×{{ item.quantity }}</span>
+                    <div v-if="item.note" class="item-note">{{ item.note }}</div>
+                  </div>
                   <div v-if="item.fries_option || item.is_spicy || item.drink_option" class="item-variations">
                     <span v-if="item.fries_option" :class="['variation-badge', 'fries', `fries-${item.fries_option}`]" :title="`Fries: ${formatFriesOption(item.fries_option)}`">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -120,7 +162,10 @@
           class="order-card ready-card"
         >
           <div class="card-header">
-            <span class="order-id">#{{ order.id.slice(-6) }}</span>
+            <span class="ticket-ids">
+              <span class="wait-line"><span class="wait-label">Waiting #</span><strong class="wait-num">{{ kitchenWaitingLabel(order) }}</strong></span>
+              <span v-if="kitchenPayLabel(order)" class="pay-line">{{ kitchenPayLabel(order) }}</span>
+            </span>
             <span class="order-time-wrap">
               <span class="order-time">{{ formatDateTime(order.created_at || '') }}</span>
               <span v-if="getElapsedDisplay(order.created_at).text" :class="['order-time-elapsed', getElapsedDisplay(order.created_at).class]">{{ getElapsedDisplay(order.created_at).text }}</span>
@@ -136,7 +181,10 @@
                 class="item-row"
               >
                 <div class="item-name-container">
-                  <span class="item-name">{{ getMenuItemName(item.menu_id || '') }} ×{{ item.quantity }}</span>
+                  <div>
+                    <span class="item-name">{{ ticketItemName(item) }} ×{{ item.quantity }}</span>
+                    <div v-if="item.note" class="item-note">{{ item.note }}</div>
+                  </div>
                   <div v-if="item.fries_option || item.is_spicy || item.drink_option" class="item-variations">
                     <span v-if="item.fries_option" :class="['variation-badge', 'fries', `fries-${item.fries_option}`]" :title="`Fries: ${formatFriesOption(item.fries_option)}`">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -216,7 +264,10 @@
           class="order-card done-card"
         >
           <div class="card-header">
-            <span class="order-id">#{{ order.id.slice(-6) }}</span>
+            <span class="ticket-ids">
+              <span class="wait-line"><span class="wait-label">Waiting #</span><strong class="wait-num">{{ kitchenWaitingLabel(order) }}</strong></span>
+              <span v-if="kitchenPayLabel(order)" class="pay-line">{{ kitchenPayLabel(order) }}</span>
+            </span>
             <span class="order-time-wrap">
               <span class="order-time">{{ formatDateTime(order.created_at || '') }}</span>
             </span>
@@ -231,7 +282,10 @@
                 class="item-row"
               >
                 <div class="item-name-container">
-                  <span class="item-name">{{ getMenuItemName(item.menu_id || '') }} ×{{ item.quantity }}</span>
+                  <div>
+                    <span class="item-name">{{ ticketItemName(item) }} ×{{ item.quantity }}</span>
+                    <div v-if="item.note" class="item-note">{{ item.note }}</div>
+                  </div>
                   <div v-if="item.fries_option || item.is_spicy || item.drink_option" class="item-variations">
                     <span v-if="item.fries_option" :class="['variation-badge', 'fries', `fries-${item.fries_option}`]" :title="`Fries: ${formatFriesOption(item.fries_option)}`">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -276,15 +330,28 @@
       </div>
     </div>
     </template>
+    <AwaitingPaymentModal
+      v-if="selectedAwaiting"
+      :order="selectedAwaiting"
+      :items="getOrderItems(selectedAwaiting.id)"
+      :item-name="(id: string) => getMenuItemName(id)"
+      @close="selectedAwaiting = null"
+      @paid="onAwaitingPaid"
+      @cancelled="onAwaitingCancelled"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import type { Order, OrderItem, OrderStatus } from '../models'
 import { OrderService } from '../services/orderService'
 import { menuItemService } from '../services/menuItemService'
+import { qrStaffService } from '../services/qrStaffService'
+import { qrLocalBackend } from '../modules/qr/qrLocalBackend'
+import { formatPayCodeLabel, formatWaitingNumberLabel } from '../modules/qr/qrOrderingUtils'
 import { sortOrdersForQueue } from '../utils/orderQueueSort'
+import AwaitingPaymentModal from './AwaitingPaymentModal.vue'
 
 // Props
 interface SessionRange {
@@ -312,6 +379,38 @@ const collapsedRows = ref({
   ready: false,
   done: false
 })
+const payCodeSearch = ref('')
+const selectedAwaiting = ref<Order | null>(null)
+
+const isUnpaidQr = (order: Order): boolean =>
+  order.source === 'qr' && order.status !== 'cancelled' && order.payment_status !== 'paid'
+
+const isAwaitingPayment = (order: Order): boolean => {
+  if (!isUnpaidQr(order)) return false
+  if (order.payment_method === 'gcash' && order.payment_status === 'unpaid') return false
+  return true
+}
+
+const awaitingOrders = computed(() => {
+  const query = payCodeSearch.value.trim()
+  return orders.value.filter((order) => {
+    if (!isAwaitingPayment(order)) return false
+    if (!query) return true
+    return (order.pay_code || '').includes(query) || (order.qr_place_name || '').toLowerCase().includes(query.toLowerCase())
+  })
+})
+
+const awaitingPayLabel = (order: Order): string =>
+  formatPayCodeLabel(order.pay_code ?? null)
+
+const kitchenPayLabel = (order: Order): string => {
+  if (order.source !== 'qr') return ''
+  if (order.pay_code) return formatPayCodeLabel(order.pay_code)
+  return ''
+}
+
+const kitchenWaitingLabel = (order: Order): string =>
+  order.order_number != null ? String(order.order_number) : order.id.slice(-6)
 
 // Ticks so elapsed time (e.g. "5m ago") updates without refresh
 const elapsedTick = ref(Date.now())
@@ -375,10 +474,16 @@ const getOrderItems = (orderId: string): OrderItem[] => {
   return orderItems.value.filter(item => item.order_id === orderId)
 }
 
-const getMenuItemName = (itemId: string): string => {
+const getMenuItemName = (itemId: string, fallbackName?: string): string => {
+  if (fallbackName) return fallbackName
   const item = menuItems.value.find(i => i.id === itemId)
-  return item?.name || 'Unknown Item'
+  if (item?.name) return item.name
+  const local = orderItems.value.find((row) => row.menu_id === itemId && (row as OrderItem & { name?: string }).name)
+  return (local as OrderItem & { name?: string } | undefined)?.name || 'Unknown Item'
 }
+
+const ticketItemName = (item: OrderItem): string =>
+  getMenuItemName(item.menu_id || '', (item as OrderItem & { name?: string }).name)
 
 const formatFriesOption = (option: string): string => {
   const options: Record<string, string> = {
@@ -405,8 +510,111 @@ const orderFulfillmentChipClass = (order: Order): string =>
   order.order_fulfillment === 'take_out' ? 'fulfillment-chip chip-take-out' : 'fulfillment-chip chip-dine-in'
 
 const getOrdersByStatus = (status: OrderStatus): Order[] => {
-  const filtered = orders.value.filter(order => order.status === status as OrderStatus)
+  const filtered = orders.value.filter(order => order.status === status as OrderStatus && !isUnpaidQr(order))
   return sortOrdersForQueue(filtered, status)
+}
+
+const AWAITING_POLL_MS = 3000
+let awaitingPollId: ReturnType<typeof setInterval> | null = null
+let awaitingFetchInFlight = false
+
+const applyAwaitingTickets = (awaiting: Order[], kitchen: Order[] = []) => {
+  const awaitingIds = new Set(awaiting.map((ticket) => ticket.id))
+  const kept = orders.value.filter((order) => !isUnpaidQr(order) || awaitingIds.has(order.id))
+  const byId = new Map(kept.map((order) => [order.id, order]))
+  for (const ticket of [...awaiting, ...kitchen]) {
+    byId.set(ticket.id, { ...byId.get(ticket.id), ...ticket })
+  }
+  orders.value = [...byId.values()]
+  if (selectedAwaiting.value) {
+    const next = byId.get(selectedAwaiting.value.id) ?? null
+    selectedAwaiting.value = next && isAwaitingPayment(next) ? next : null
+  }
+}
+
+const mergeLocalQrOrders = async () => {
+  if (awaitingFetchInFlight) return
+  awaitingFetchInFlight = true
+  try {
+    const awaiting = await qrStaffService.listAwaiting()
+    const kitchen = qrLocalBackend.isEnabled() ? qrLocalBackend.listKitchen() : []
+    applyAwaitingTickets(awaiting, kitchen)
+  } catch (error) {
+    console.error('Error loading awaiting QR tickets:', error)
+  } finally {
+    awaitingFetchInFlight = false
+  }
+}
+
+const loadAwaitingItems = async (orderIds: string[]) => {
+  const missing = orderIds.filter((id) => !orderItems.value.some((item) => item.order_id === id))
+  if (missing.length === 0) return
+  try {
+    const items = await OrderService.getOrderItemsBulk(missing)
+    const known = new Set(orderItems.value.map((item) => item.id))
+    orderItems.value = [...orderItems.value, ...items.filter((item) => !known.has(item.id))]
+  } catch (error) {
+    if (!qrLocalBackend.isEnabled()) {
+      console.error('Error loading awaiting ticket items:', error)
+      return
+    }
+    for (const id of missing) {
+      orderItems.value.push(...qrLocalBackend.listTicketItems(id))
+    }
+  }
+}
+
+const pollAwaiting = async () => {
+  if (!props.sessionRange) return
+  if (typeof document !== 'undefined' && document.hidden) return
+  if (awaitingFetchInFlight) return
+  awaitingFetchInFlight = true
+  let leftAwaiting = false
+  try {
+    const previousIds = new Set(orders.value.filter(isAwaitingPayment).map((order) => order.id))
+    const awaiting = await qrStaffService.listAwaiting()
+    const nextIds = new Set(awaiting.map((ticket) => ticket.id))
+    applyAwaitingTickets(awaiting)
+    await loadAwaitingItems(awaiting.map((ticket) => ticket.id))
+    leftAwaiting = [...previousIds].some((id) => !nextIds.has(id))
+  } catch (error) {
+    console.error('Error checking awaiting QR tickets:', error)
+  } finally {
+    awaitingFetchInFlight = false
+  }
+  if (leftAwaiting) {
+    await loadOrders(true)
+    await loadOrderItems()
+  }
+}
+
+const stopAwaitingPoll = () => {
+  if (awaitingPollId !== null) {
+    clearInterval(awaitingPollId)
+    awaitingPollId = null
+  }
+}
+
+const startAwaitingPoll = () => {
+  stopAwaitingPoll()
+  if (!props.sessionRange) return
+  awaitingPollId = setInterval(() => {
+    void pollAwaiting()
+  }, AWAITING_POLL_MS)
+}
+
+const onAwaitingPaid = async () => {
+  selectedAwaiting.value = null
+  await loadOrders()
+  await loadOrderItems()
+  emit('orderUpdated')
+}
+
+const onAwaitingCancelled = async () => {
+  selectedAwaiting.value = null
+  await loadOrders()
+  await loadOrderItems()
+  emit('orderUpdated')
 }
 
 const updateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
@@ -435,28 +643,46 @@ const updateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
   }
 }
 
-const loadOrders = async () => {
+const loadOrders = async (quiet = false) => {
   if (!props.sessionRange) {
     orders.value = []
     updateCollapsedRows()
     return
   }
-  isLoading.value = true
+  if (!quiet) isLoading.value = true
   try {
     const { start, end } = props.sessionRange
-    orders.value = await OrderService.getOrders({ startDate: start, endDate: end })
+    try {
+      orders.value = await OrderService.getOrders({ startDate: start, endDate: end })
+    } catch (error) {
+      if (!qrLocalBackend.isEnabled()) throw error
+      orders.value = []
+    }
+    await mergeLocalQrOrders()
     updateCollapsedRows()
   } catch (error) {
     console.error('Error loading orders:', error)
-    alert('Failed to load orders. Please refresh the page.')
+    if (!quiet) alert('Failed to load orders. Please refresh the page.')
   } finally {
-    isLoading.value = false
+    if (!quiet) isLoading.value = false
   }
 }
 
 const loadOrderItems = async () => {
   try {
-    orderItems.value = await OrderService.getOrderItemsBulk(orders.value.map(o => o.id))
+    try {
+      orderItems.value = await OrderService.getOrderItemsBulk(orders.value.map(o => o.id))
+    } catch (error) {
+      if (!qrLocalBackend.isEnabled()) throw error
+      orderItems.value = []
+    }
+    if (qrLocalBackend.isEnabled()) {
+      const known = new Set(orderItems.value.map((item) => item.order_id))
+      for (const order of orders.value) {
+        if (known.has(order.id)) continue
+        orderItems.value.push(...qrLocalBackend.listTicketItems(order.id))
+      }
+    }
   } catch (error) {
     console.error('Error loading order items:', error)
     alert('Failed to load order items. Please refresh the page.')
@@ -499,6 +725,7 @@ watch(orders, () => {
 watch(() => props.sessionRange, async () => {
   await loadOrders()
   await loadOrderItems()
+  startAwaitingPoll()
 }, { immediate: true })
 
 // Lifecycle
@@ -515,6 +742,7 @@ onUnmounted(() => {
     clearInterval(elapsedIntervalId)
     elapsedIntervalId = null
   }
+  stopAwaitingPoll()
 })
 
 const refreshAll = async () => {
@@ -817,6 +1045,12 @@ defineExpose({
   flex-shrink: 0;
 }
 
+.item-note {
+  color: #1f6b4a;
+  font-size: 0.75rem;
+  margin-top: 2px;
+}
+
 .item-variations {
   display: flex;
   align-items: center;
@@ -1117,6 +1351,60 @@ defineExpose({
     padding: 0.5rem 0.625rem;
     font-size: 0.75rem;
   }
+}
+
+.await-row .row-header {
+  cursor: default;
+}
+
+.pay-search {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 140px;
+  background: #fff;
+  color: #1d1d1f;
+}
+
+.await-card {
+  cursor: pointer;
+  min-width: 220px;
+  color: #1d1d1f;
+}
+
+.ticket-ids,
+.wait-line,
+.pay-line,
+.ticket-meta {
+  color: #1d1d1f;
+}
+
+.wait-line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.wait-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #515154;
+}
+
+.wait-num {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.wait-pending {
+  color: #9a6700;
+}
+
+.pay-line,
+.ticket-meta {
+  color: #515154;
+  font-size: 13px;
+  margin-top: 4px;
 }
 
 @media (max-width: 480px) {

@@ -201,6 +201,8 @@ import ProfitProgressCircle from './ProfitProgressCircle.vue'
 import { OrderService } from '../services/orderService'
 import { expenseService } from '../services/expenseService'
 import { StoreSessionService } from '../services/storeSessionService'
+import { qrStaffService } from '../services/qrStaffService'
+import { qrLocalBackend } from '../modules/qr/qrLocalBackend'
 import type { Order, Expense, StoreSession, OrderFulfillment } from '../models'
 
 // State
@@ -368,9 +370,11 @@ const loadSession = async () => {
   sessionError.value = null
   try {
     activeSession.value = await StoreSessionService.getActiveSession()
+    qrLocalBackend.setStoreOpen(Boolean(activeSession.value))
     syncSessionRange()
   } catch (error) {
     console.error('Error loading session:', error)
+    qrLocalBackend.setStoreOpen(false)
     sessionError.value = 'Failed to load session. Please refresh.'
   } finally {
     isSessionLoading.value = false
@@ -380,6 +384,7 @@ const loadSession = async () => {
 const handleStartDay = async () => {
   try {
     activeSession.value = await StoreSessionService.openSession()
+    qrLocalBackend.setStoreOpen(true)
     syncSessionRange()
     await Promise.all([loadOrders(), loadExpenses()])
     if (orderQueueRef.value) await orderQueueRef.value.refreshAll()
@@ -392,12 +397,28 @@ const handleStartDay = async () => {
 
 const handleEndDay = async () => {
   if (!activeSession.value) return
-  const hasPending = orders.value.some(o => o.status === 'pending' || o.status === 'ready')
-  if (hasPending && !confirm('There are still open orders. Are you sure you want to end the day?')) {
-    return
+  const hasPending = orders.value.some(o =>
+    (o.status === 'pending' || o.status === 'ready') &&
+    !(o.source === 'qr' && o.payment_status !== 'paid')
+  )
+  let awaitingCount = 0
+  try {
+    awaitingCount = (await qrStaffService.listAwaiting()).length
+  } catch (error) {
+    console.error('Error loading unpaid QR tickets:', error)
+  }
+  if (hasPending || awaitingCount > 0) {
+    const parts = []
+    if (hasPending) parts.push('open orders')
+    if (awaitingCount > 0) parts.push('unpaid QR tickets')
+    if (!confirm(`There are still ${parts.join(' and ')}. Are you sure you want to end the day?`)) {
+      return
+    }
   }
   try {
     await StoreSessionService.closeSession(activeSession.value.id)
+    await qrStaffService.cancelLeftoverUnpaid()
+    qrLocalBackend.setStoreOpen(false)
     activeSession.value = null
     syncSessionRange()
     orders.value = []

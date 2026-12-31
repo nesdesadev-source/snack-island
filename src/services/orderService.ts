@@ -275,7 +275,8 @@ export class OrderService {
           menu_id: item.menu_id,
           fries_option: item.fries_option,
           is_spicy: item.is_spicy,
-          drink_option: item.drink_option
+          drink_option: item.drink_option,
+          note: item.note ?? null
         })
       }
     }
@@ -286,30 +287,9 @@ export class OrderService {
    * Get order items for a specific order
    */
   static async getOrderItems(orderId: string): Promise<OrderItem[]> {
-    const { data, error } = await supabase.rpc('get_order_items', {
-      p_order_id: orderId
-    })
-    
-    if (error) {
-      console.error('Error fetching order items:', error)
-      throw error
-    }
-    
-    // Map the database result to our expected interface
-    const mappedData = (data || []).map((item: any) => ({
-      id: item.id,
-      order_id: item.order_id,
-      quantity: item.quantity,
-      subtotal: item.subtotal,
-      created_at: item.created_at,
-      created_by: item.created_by,
-      menu_id: item.menu_id,
-      fries_option: item.fries_option,
-      is_spicy: item.is_spicy,
-      drink_option: item.drink_option
-    }))
-    
-    return mappedData
+    // Live PostgREST cannot choose between get_order_items(uuid) and the older
+    // 4-arg overload, so ticket item loads use the table query that already works.
+    return this.getOrderItemsBulk([orderId])
   }
 
   /**
@@ -338,7 +318,8 @@ export class OrderService {
       menu_id: data.menu_id,
       fries_option: data.fries_option,
       is_spicy: data.is_spicy,
-      drink_option: data.drink_option
+      drink_option: data.drink_option,
+      note: data.note ?? null
     }
   }
 
@@ -390,7 +371,8 @@ export class OrderService {
       menu_id: item.menu_id,
       fries_option: item.fries_option,
       is_spicy: item.is_spicy,
-      drink_option: item.drink_option
+      drink_option: item.drink_option,
+      note: item.note ?? null
     }))
     
     return mappedData

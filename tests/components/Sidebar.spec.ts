@@ -108,3 +108,43 @@ describe('Sidebar.vue clock and employee links', () => {
     app.unmount()
   })
 })
+
+describe('Sidebar.vue Queuing link', () => {
+  beforeEach(() => {
+    vi.mocked(authService.getCurrentUser).mockReset()
+  })
+
+  it('shows Queuing below Audit for admin', () => {
+    vi.mocked(authService.getCurrentUser).mockReturnValue({
+      id: '1',
+      username: 'admin',
+      roleId: 0
+    } as any)
+    const { el, app } = mountSidebar()
+    const links = [...el.querySelectorAll('a.nav-link')].map((link) => link.getAttribute('href'))
+    expect(links.indexOf('/queuing')).toBe(links.indexOf('/audit') + 1)
+    expect(el.querySelector('a[href="/queuing"]')?.textContent).toContain('Queuing')
+    app.unmount()
+  })
+
+  it('hides Queuing for staff and auditor', () => {
+    vi.mocked(authService.getCurrentUser).mockReturnValue({
+      id: '3',
+      username: 'staff',
+      roleId: 1
+    } as any)
+    const staff = mountSidebar()
+    expect(staff.el.querySelector('a[href="/queuing"]')).toBeNull()
+    staff.app.unmount()
+
+    vi.mocked(authService.getCurrentUser).mockReturnValue({
+      id: '2',
+      username: 'ana',
+      roleId: 2
+    } as any)
+    const auditor = mountSidebar()
+    expect(auditor.el.querySelector('a[href="/queuing"]')).toBeNull()
+    auditor.app.unmount()
+  })
+})
+

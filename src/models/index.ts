@@ -43,6 +43,17 @@ export type {
   PaymentMethod
 } from './Order';
 
+export type {
+  OrderSource,
+  QrPaymentStatus,
+  QrPayMethod,
+  CustomerMenuTab,
+  QrPlace,
+  CustomerTicketItem,
+  CustomerTicket,
+  CreateQrOrderInput
+} from './QrOrdering';
+
 // OrderItem
 export type { 
   OrderItem, 

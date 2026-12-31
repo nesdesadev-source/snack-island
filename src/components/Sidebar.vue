@@ -164,6 +164,19 @@
             <span class="nav-active-indicator"></span>
           </router-link>
         </li>
+
+        <li v-if="isAdmin" class="nav-item">
+          <router-link to="/queuing" class="nav-link" @click="closeMobileSidebar">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+              <path d="M14 14h3v3h-3zM20 14v6M14 20h6"></path>
+            </svg>
+            <span class="nav-text">Queuing</span>
+            <span class="nav-active-indicator"></span>
+          </router-link>
+        </li>
       </ul>
     </nav>
 

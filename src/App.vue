@@ -11,7 +11,7 @@ const isCollapsed = ref(false)
 
 // Hide sidebar on auth routes (login/signup)
 const isAuthRoute = computed(() => {
-  return route.path === '/login' || route.path === '/signup'
+  return route.path === '/login' || route.path === '/signup' || route.path.startsWith('/q/')
 })
 
 const toggleMobileSidebar = () => {

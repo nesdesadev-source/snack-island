@@ -13,6 +13,12 @@ import { authService } from '../services/authService'
 
 const routes = [
   {
+    path: '/q/:slug',
+    name: 'CustomerQr',
+    component: () => import('../components/CustomerQrPage.vue'),
+    meta: { requiresAuth: false }
+  },
+  {
     path: '/login',
     name: 'Login',
     component: Login,
@@ -96,6 +102,12 @@ const routes = [
     name: 'Audit',
     component: () => import('../components/AuditPage.vue'),
     meta: { requiresAuth: true, allowedRoles: [0, 2] } // Admin and Auditor
+  },
+  {
+    path: '/queuing',
+    name: 'Queuing',
+    component: () => import('../components/Queuing.vue'),
+    meta: { requiresAuth: true, allowedRoles: [0] }
   },
   {
     path: '/ledger',

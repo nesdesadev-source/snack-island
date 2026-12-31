@@ -11,6 +11,7 @@ export interface OrderItem {
   fries_option?: FriesOption;
   is_spicy?: boolean;
   drink_option?: DrinkOption;
+  note?: string | null;
 }
 
 export interface CreateOrderItemInput {
