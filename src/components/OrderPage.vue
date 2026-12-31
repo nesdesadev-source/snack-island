@@ -471,7 +471,7 @@ const toggleSalesVisibility = () => {
   
   // Auto-hide after 5 seconds if showing
   if (showSalesAmount.value) {
-    salesVisibilityTimeout = setTimeout(() => {
+    salesVisibilityTimeout = window.setTimeout(() => {
       showSalesAmount.value = false
       salesVisibilityTimeout = null
     }, 5000)
@@ -481,7 +481,7 @@ const toggleSalesVisibility = () => {
 // Lifecycle
 onMounted(async () => {
   updateDateTime()
-  timeInterval = setInterval(updateDateTime, 1000)
+  timeInterval = window.setInterval(updateDateTime, 1000)
   try {
     isLoading.value = true
     await loadSession()
